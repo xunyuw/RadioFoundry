@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.25-bi4aoq"
+VERSION_LATEST = "v26.12.26-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,31 @@ VERSION_LATEST = "v26.12.25-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.26-bi4aoq",
+        "title": "Fusion 电台 ID 可用字母，VFO 也能设 DG-ID，房间列表可翻页",
+        "title_en": "A Fusion radio ID takes letters, the VFO keeps a DG-ID, and the room list pages",
+        "date": "2026-12-14",
+        "notes": [
+            "改：**设置 > 我的电台 > Fusion 电台 ID** 改为 5 字符文本输入，字母和数字都行（Yaesu 的 ID 可能带字母），"
+            "写进电台频率的 Fusion 记录；旧的数字设置只作为旧记录的兜底",
+            "修：VFO 里 **DG-ID** 快捷磁贴和房间页的 **Talk to** 现在能设了，值存在电台设置里（以前 VFO 没有信道记录，"
+            "只能显示 0）；信道仍写自己的记录",
+            "新：YSF 房间列表和搜索结果增加 **Next page / Previous page** 行，一页 8 个，节点还有更多时出现",
+            "固件代码有变化，10 个镜像都需要重刷；DM-1701 和 MD-UV380 仍要重烧字库和拼音表",
+        ],
+        "notes_en": [
+            "Changed: **Settings > My radio > Fusion radio ID** is a five-character text field, letters and digits "
+            "both (a Yaesu radio's ID may have letters), and writes the codeplug's Fusion record; the older number "
+            "setting is only a fallback for a record without one",
+            "Fix: the **DG-ID** quick tile and the room page's **Talk to** now work in the VFO, kept in the radio's "
+            "settings (a VFO has no channel record and showed only 0); a channel still writes its own record",
+            "New: the YSF room list and search results have **Next page / Previous page** rows, 8 rooms a page, when "
+            "the node has more",
+            "The firmware changed, so all 10 images need a re-flash; DM-1701 and MD-UV380 still need the glyphs and "
+            "pinyin tables written again",
+        ],
+    },
     {
         "version": "v26.12.25-bi4aoq",
         "title": "YSF 房间页可以保存房间，下次一键再进",
