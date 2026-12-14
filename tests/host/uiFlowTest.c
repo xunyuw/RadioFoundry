@@ -322,6 +322,11 @@ static const flow_t flows[] = {
 	{ "1 Fusion rooms: the node's page opens", "ysf wxrooms:status", "", "screen=ysf-rooms shows=GB3XX shows=Refresh shows=Node_ID", 0, false },
 	{ "1 Fusion rooms: a list of rooms", "ysf wxrooms:list", "", "screen=ysf-rooms shows=room_one shows=room_two",
 	  0, false },
+	// The node sends more rooms than a page shows: the rows after them ask it from the next entry
+	{ "1 Fusion rooms: Next page asks for the next rooms", "ysf wxrooms:list down down", "",
+	  "screen=ysf-rooms focus=Next_page shows=Next_page", 2, false },
+	{ "1 Fusion rooms: Next page shows the next rooms", "ysf wxrooms:list down down ok", "",
+	  "screen=ysf-rooms shows=00003", 3, false },
 	// Save room keeps the room the node named, and Saved room joins it again; with none saved, there is nothing to join
 	{ "1 Fusion rooms: the saved room and Save room, at the bottom", "ysf wxrooms:status down down down down down down down down",
 	  "", "screen=ysf-rooms shows=Saved_room shows=Save_room shows=None", 8, false },
@@ -920,6 +925,9 @@ static const flow_t flows[] = {
 	{ "S DMR ID opens", "", "ok 7 0 ok", "screen=dmr-id shows=DMR_ID", 4, false },
 	// My radio holds DMR ID and name, Fusion's radio ID (CONFIG_YSF, on in this build) and About
 	{ "S About from My radio", "", "ok 7 0 down down ok", "screen=about shows=Build:", 6, false },
+	// The Fusion radio ID is the callsign page in a five-character field: letters go in, as a Yaesu radio's ID may have
+	// them (the record's radio ID, not a number row)
+	{ "S Fusion radio ID opens its page", "", "ok 7 0 down ok", "screen=ysf-dest", 6, false },
 	{ "S DMR ID typed and saved", "ok 7 0 ok", "9 9 9 9 9 9 9 ok", "set76=9999999 toast=DMR_ID_saved", 8, false },
 	{ "S DMR ID: BACK takes a digit back", "ok 7 0 ok", "3 1 back ok", "set76=3 toast=DMR_ID_saved", 4, false },
 	{ "S DMR ID: BACK with none typed leaves it", "ok 7 0 ok 9 9 9 9 9 9 9 ok", "3 1 back back back",

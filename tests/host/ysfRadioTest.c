@@ -487,6 +487,30 @@ static void test_dgid(void)
 	radio_ysf_stop();
 }
 
+// The VFO has no channel record: the destination and DG-ID the quick tiles keep in the radio's settings are what it
+// sends, and they are not a channel's. A channel keeps its record's, which the tiles write
+static void test_vfo_dgid(void)
+{
+	channel(0, 0, "G4XYZ");
+	sets.ysf_tx_dgid = 22;
+	memset(sets.ysf_dest, ' ', sizeof sets.ysf_dest);
+	ysf_field_set((char *)sets.ysf_dest, YSF_CALLSIGN_LEN, "gb7ab");
+	radio_ysf_init(&audio);
+	radio_ysf_view_t v;
+	CHECK(radio_ysf_start(0, &ch, 0), "start the VFO");
+	radio_ysf_view(&v);
+	CHECK(v.on && v.tx_dgid == 22 && strcmp(v.tx_dest, "GB7AB") == 0, "VFO: DG-ID %u dest '%s'", v.tx_dgid,
+	      v.tx_dest);
+	radio_ysf_stop();
+	CHECK(radio_ysf_start(5, &ch, 0), "start the channel");
+	radio_ysf_view(&v);
+	CHECK(v.tx_dgid == 0 && strcmp(v.tx_dest, "ALL") == 0, "channel: its record's DG-ID %u dest '%s'", v.tx_dgid,
+	      v.tx_dest);
+	radio_ysf_stop();
+	sets.ysf_tx_dgid = 0xFF;
+	memset(sets.ysf_dest, ' ', sizeof sets.ysf_dest);
+}
+
 // --- our transmission, decoded by an independent receiver ---
 
 typedef struct {
@@ -1268,6 +1292,7 @@ int main(void)
 	settings_reset();	// like the radio's own defaults: each channel's DG-IDs are its record's
 	test_receive();
 	test_dgid();
+	test_vfo_dgid();
 	test_silence_first_over();
 	test_transmit();
 	test_transmit_no_id();

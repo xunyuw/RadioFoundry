@@ -54,6 +54,10 @@ bool ysf_station_load(ysf_station_t *out);
 // radio ID half and any bytes a later firmware stored past the block. A blank call clears it, so the radio core sends
 // the radio name again. False when the codeplug couldn't be written
 bool ysf_station_set_call(const char *call);
+// Set the record's radio ID half (the five characters CSD3 Rem4 and a call to everyone carry), keeping its callsign
+// half and any bytes a later firmware stored past the block. Letters are allowed, as a Yaesu radio's ID may have them;
+// a blank ID clears it. False when the codeplug couldn't be written
+bool ysf_station_set_radio_id(const char *id);
 // The record's saved room, the room the Rooms page joins again: 0 when there is none (or the field isn't five digits).
 // It is not sent on air: it only names a room for the Connect command
 uint32_t ysf_station_room(const ysf_station_t *s);

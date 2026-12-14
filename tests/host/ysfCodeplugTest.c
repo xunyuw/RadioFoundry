@@ -312,6 +312,18 @@ static void test_station(void)
 	CHECK(ysf_station_set_room(0));
 	CHECK(ysf_station_load(&got) && memcmp(got.room, "     ", 5) == 0 && ysf_station_room(&got) == 0);
 
+	// The radio ID half, as the identity row writes it: letters, as a Yaesu radio's ID may have them; the callsign
+	// half stays, and blanking the ID leaves the field spaces
+	CHECK(ysf_station_set_call("G4XYZ"));
+	CHECK(ysf_station_set_radio_id("e0abc"));
+	CHECK(ysf_station_load(&got) && memcmp(got.radio_id, "E0ABC", 5) == 0 && memcmp(got.call, "G4XYZ     ", 10) == 0);
+	CHECK(ysf_station_set_radio_id("7x9"));
+	CHECK(ysf_station_load(&got) && memcmp(got.radio_id, "7X9  ", 5) == 0 && memcmp(got.call, "G4XYZ     ", 10) == 0);
+	CHECK(ysf_station_set_radio_id("ab-cd-ef"));
+	CHECK(ysf_station_load(&got) && memcmp(got.radio_id, "AB-CD", 5) == 0);
+	CHECK(ysf_station_set_radio_id(""));
+	CHECK(ysf_station_load(&got) && memcmp(got.radio_id, "     ", 5) == 0 && memcmp(got.call, "G4XYZ     ", 10) == 0);
+
 	// A record another tool wrote before the field existed (15 bytes): no room, and a setter extends it to the field
 	const uint16_t key = (uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF);
 	uint8_t old[YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN];

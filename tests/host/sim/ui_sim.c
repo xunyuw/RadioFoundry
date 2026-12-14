@@ -1289,6 +1289,7 @@ static uint32_t serial;
 #if CONFIG_YSF
 static ysf_wx_t sim_wx;		// the rooms page's reply (docs/spec/ysf-modem.md 6.3)
 static uint32_t sim_saved_room;	// the Fusion record's saved room, as the Rooms page reads and writes it
+static char sim_ysf_rid[YSF_RADIO_ID_LEN + 1];	// the Fusion record's radio ID, as My radio reads and writes it
 #endif
 #if CONFIG_SATELLITE_TLE
 static radio_satellite_view_t satellite_view;
@@ -2191,6 +2192,54 @@ bool ui_svc_ysf_room_set(uint32_t id)
 	sim_saved_room = id;
 	return true;
 }
+
+// Fusion's radio ID, as the record holds it: letters too, cut to five and upper-cased like ysf_field_set
+void ui_svc_ysf_radio_id_get(char out[6])
+{
+	snprintf(out, 6, "%s", sim_ysf_rid);
+}
+
+bool ui_svc_ysf_radio_id_set(const char *id)
+{
+	uint8_t n = 0;
+	for (const char *p = id != NULL ? id : ""; *p != '\0' && n < YSF_RADIO_ID_LEN; p++) {
+		char c = *p >= 'a' && *p <= 'z' ? (char)(*p - 'a' + 'A') : *p;
+		if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == '-') {
+			sim_ysf_rid[n++] = c;
+		}
+	}
+	sim_ysf_rid[n] = '\0';
+	changed();
+	return true;
+}
+
+// A list or search command: the fake node sends the next page from the entry asked for, its rooms numbered from 1, so
+// a flow can page through them. Other commands go nowhere, as before
+bool ui_svc_ysf_wx(uint8_t cmd, uint32_t arg, const char *text)
+{
+	(void)text;
+	if (cmd != YSF_WX_ALL && cmd != YSF_WX_SEARCH) {
+		return false;
+	}
+	ysf_wx_t *w = &sim_wx;
+	memset(w, 0, sizeof *w);
+	w->serial = 1;
+	w->kind = cmd;
+	w->search = cmd == YSF_WX_SEARCH;
+	strcpy(w->node_id, "12345");
+	strcpy(w->node_call, "GB3XX");
+	strcpy(w->node_name, "My Node");
+	w->rooms_total = 42;
+	uint32_t first = arg != 0 ? arg : 1;
+	for (uint8_t k = 0; k < YSF_WX_ROOMS && first + k <= w->rooms_total; k++) {
+		snprintf(w->room[k].id, sizeof w->room[k].id, "%05u", (unsigned)(first + k));
+		snprintf(w->room[k].name, sizeof w->room[k].name, "room %u", (unsigned)(first + k));
+		w->room[k].users = 1;
+		w->rooms = (uint8_t)(k + 1u);
+	}
+	changed();
+	return true;
+}
 #endif
 bool ui_svc_dmr_color_code(uint8_t cc)
 {
@@ -2902,6 +2951,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 #if CONFIG_YSF
 	ysf_radio = false;
 	sim_saved_room = 0;
+	sim_ysf_rid[0] = '\0';
 #endif
 	disp.width = g->w;
 	disp.height = g->h;

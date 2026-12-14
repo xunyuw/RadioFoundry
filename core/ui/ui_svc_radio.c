@@ -193,18 +193,29 @@ static bool ysf_save(const char *dest, int dgid)
 	return true;
 }
 
-// Fusion's DG-ID sent: into the channel's record. False when the build has no Fusion, the amount is out of the FICH's
-// 0-99, or the radio is in the VFO (a VFO has no record to write)
+// Fusion's DG-ID sent: into the channel's record; the VFO has none, so there it is the radio-wide setting the mode
+// applies to a VFO's over (radio_ysf.c station_load). False when the build has no Fusion or the amount is out of the
+// FICH's 0-99
 bool ui_svc_ysf_dgid(uint8_t dgid)
 {
 	if (dgid > 99) {
 		return false;
 	}
+	radio_view_t *const v = &ui_svc_view;
+	radio_get_view(v);
+	if (v->vfo || v->channel_number == 0) {
+		settings_t *st = settings_begin();
+		st->ysf_tx_dgid = dgid;
+		settings_end(hal_millis());
+		radio_req_reload();
+		return true;
+	}
 	return ysf_save(NULL, dgid);
 }
 
-// Fusion's destination (the Room tile): the callsign this radio calls, into the channel's record. Its characters are
-// the ones a callsign field keeps, a longer one cut to the field
+// Fusion's destination (the Room tile): the callsign this radio calls, into the channel's record; the VFO has none,
+// so there it is the radio-wide setting the mode applies to a VFO's over (radio_ysf.c station_load). Its characters
+// are the ones a callsign field keeps, a longer one cut to the field
 bool ui_svc_ysf_dest(const char *dest)
 {
 	char d[YSF_CALLSIGN_LEN + 1u];
@@ -216,17 +227,56 @@ bool ui_svc_ysf_dest(const char *dest)
 		}
 	}
 	d[n] = '\0';
+	radio_view_t *const v = &ui_svc_view;
+	radio_get_view(v);
+	if (v->vfo || v->channel_number == 0) {
+		char field[YSF_CALLSIGN_LEN];
+		ysf_field_set(field, sizeof field, d);
+		settings_t *st = settings_begin();
+		memcpy(st->ysf_dest, field, sizeof field);
+		settings_end(hal_millis());
+		radio_req_reload();
+		return true;
+	}
 	return ysf_save(d, -1);
 }
 
-// Fusion's radio ID: the five digits the CSD carries, over the codeplug station record's. 0 clears it back
-bool ui_svc_ysf_radio_id(uint32_t id)
+// Fusion's radio ID: the codeplug station record's five characters, else the number the older setting holds, in five
+// digits as the CSD's Rem4 carries it. The row in Settings > My radio shows this, so it also shows a record a CPS wrote
+void ui_svc_ysf_radio_id_get(char out[YSF_RADIO_ID_LEN + 1u])
 {
-	if (id > 99999u) {
+	ysf_station_t st;
+	ysf_station_load(&st);
+	bool blank = true;
+	for (unsigned i = 0; i < YSF_RADIO_ID_LEN; i++) {
+		blank = blank && st.radio_id[i] == ' ';
+	}
+	int32_t n = ui_svc_setting_get(UI_SET_YSF_RADIO_ID);
+	if (blank && n > 0 && n <= 99999) {
+		uint32_t v = (uint32_t)n;
+		for (unsigned i = 0; i < YSF_RADIO_ID_LEN; i++) {
+			out[YSF_RADIO_ID_LEN - 1u - i] = (char)('0' + v % 10u);
+			v /= 10u;
+		}
+		out[YSF_RADIO_ID_LEN] = '\0';
+		return;
+	}
+	memcpy(out, st.radio_id, YSF_RADIO_ID_LEN);
+	out[YSF_RADIO_ID_LEN] = '\0';
+	for (int i = YSF_RADIO_ID_LEN - 1; i >= 0 && (out[i] == ' ' || out[i] == '\0'); i--) {
+		out[i] = '\0';
+	}
+}
+
+bool ui_svc_ysf_radio_id_set(const char *id)
+{
+	if (!ysf_station_set_radio_id(id)) {
 		return false;
 	}
+	// The record holds it now: the older number is only a fallback and would come back when the record is cleared, so
+	// the identity row clears it too
 	settings_t *st = settings_begin();
-	st->ysf_radio_id = id;
+	st->ysf_radio_id = 0;
 	settings_end(hal_millis());
 	radio_req_reload();
 	return true;

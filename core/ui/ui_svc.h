@@ -88,8 +88,12 @@ bool ui_svc_ysf_dgid(uint8_t dgid);
 // Fusion's destination (the Room tile): the callsign this radio calls, over the channel record's. Empty clears it
 // back to the record's. A callsign field's characters only (A-Z 0-9 / -), a longer one cut to the field
 bool ui_svc_ysf_dest(const char *dest);
-// Fusion's radio ID (1-99999, five digits on air), over the codeplug station record's. 0 clears it
-bool ui_svc_ysf_radio_id(uint32_t id);
+// Fusion's radio ID: the codeplug station record's five characters (letters allowed, as a Yaesu radio's ID may have
+// them), else the number in Settings > My radio (its digits, zero padded). Empty when neither is set
+void ui_svc_ysf_radio_id_get(char out[6]);
+// Set the record's radio ID (a callsign field's characters only, a longer one cut to five). Blank clears it, and the
+// older number setting with it. False when the codeplug couldn't be written
+bool ui_svc_ysf_radio_id_set(const char *id);
 // The radio's own Fusion callsign: the source every over carries, over the codeplug station record's and the radio
 // name. Empty clears it back to those. A callsign field's characters only (A-Z 0-9 / -), a longer one cut to the field
 void ui_svc_ysf_callsign_get(char out[11]);

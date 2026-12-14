@@ -222,8 +222,9 @@ static uint16_t tx_latency_ms(void)
 	return c != NULL ? c->tx_latency_ms : 0;
 }
 
-// Our callsign: the codeplug's Fusion record, else the radio name
-static void station_load(void)
+// Our callsign: the codeplug's Fusion record, else the radio name. number 0 is the VFO, whose DG-ID the radio-wide
+// setting holds (a channel's is its record's)
+static void station_load(uint16_t number)
 {
 	ysf_station_t st;
 	memset(&st, ' ', sizeof st);
@@ -239,15 +240,38 @@ static void station_load(void)
 	}
 	// The channel's own record is what it sends: its destination and DG-IDs come from the codeplug, which the quick
 	// tiles write back (ui_svc_radio.c). A Fusion channel's group is the channel's, so the next channel has its own.
-	// The radio ID stays the radio's, over the station record's: one radio, one identity
+	// The VFO has no record: the radio-wide DG-ID the tile writes there is what it sends. The radio ID is the
+	// station record's, with the older number setting under it
 	settings_t *st_settings = settings_begin();
 	uint32_t st_rid = st_settings->ysf_radio_id;
+	uint8_t st_tx_dgid = st_settings->ysf_tx_dgid;
+	uint8_t st_rx_dgid = st_settings->ysf_rx_dgid;
 	settings_end(0);
+	if (number == 0) {
+		// A destination set on the VFO's Room tile, else the defaults' ALL
+		bool dest_set = false;
+		for (unsigned i = 0; i < YSF_CALLSIGN_LEN; i++) {
+			dest_set = dest_set || (st_settings->ysf_dest[i] != ' ' && st_settings->ysf_dest[i] != 0);
+		}
+		if (dest_set) {
+			memcpy(chan.dest, st_settings->ysf_dest, YSF_CALLSIGN_LEN);
+		}
+		if (st_tx_dgid <= YSF_CP_DGID_MAX) {
+			chan.tx_dgid = st_tx_dgid;
+		}
+		if (st_rx_dgid <= YSF_CP_DGID_MAX) {
+			chan.rx_dgid = st_rx_dgid;
+		}
+	}
 	ysf_csd_init(&csd_tx, NULL, NULL);
 	memcpy(csd_tx.src, st.call, YSF_CALLSIGN_LEN);
 	memcpy(csd_tx.dest, chan.dest, YSF_CALLSIGN_LEN);
-	if (st_rid != 0 && st_rid <= 99999u) {
-		// The radio's own ID over the record's: its five digits, zero padded (what the CSD's field holds)
+	bool id_blank = true;
+	for (unsigned i = 0; i < YSF_RADIO_ID_LEN; i++) {
+		id_blank = id_blank && st.radio_id[i] == ' ';
+	}
+	if (id_blank && st_rid != 0 && st_rid <= 99999u) {
+		// A radio whose ID was set on the older number row: its five digits, zero padded (what the CSD's field holds)
 		char id[YSF_RADIO_ID_LEN];
 		uint32_t v = st_rid;
 		for (unsigned i = 0; i < YSF_RADIO_ID_LEN; i++) {
@@ -1168,7 +1192,7 @@ bool radio_ysf_start(uint16_t number, const channel_t *ch, uint32_t now_ms)
 	// Which route this start has: 0 none fits, 1 the flat tap, 2 the chip's air interface
 	view.route = path_ok() ? 1u : (use_air ? 2u : 0u);
 	cal_load();
-	station_load();
+	station_load(number);
 	running = true;
 	view.steps = 1;				// the mode is running, the route picked
 	if (!path_ok() && !use_air) {

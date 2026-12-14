@@ -4818,6 +4818,16 @@ msgid "Rooms: on a Fusion channel"
 msgstr "Salles : sur un canal Fusion"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_PREV_PAGE"
+msgid "Previous page"
+msgstr "Page précédente"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NEXT_PAGE"
+msgid "Next page"
+msgstr "Page suivante"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_ROOMS_ROW_DEST"
 msgid "Talk to"
 msgstr "Appeler"

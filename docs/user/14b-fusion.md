@@ -74,8 +74,9 @@ The page keeps every tool's number, so the same key path works on every radio
 | Join | **OK** on **Connect** | the command goes out; the page returns to the node's fields |
 | Leave the room | **OK** on **Disconnect** | Room goes back to "No room" |
 | Browse the rooms | **OK** on **Room list** | the node's first page: ID, name and user count per row |
+| More rooms | **OK** on **Next page** | the next 8 rooms; after the first page a **Previous page** row goes back |
 | Join from the list | **OK** on a room | it joins and the page returns |
-| Search | **OK** on **Search**, then type, then **OK** | the matching rooms, picked like the list |
+| Search | **OK** on **Search**, then type, then **OK** | the matching rooms, picked and paged like the list |
 | Back out | **Back** on a room row, or **Back** again on the page | the list, then Home |
 
 A row that is dimmed cannot be used: **Disconnect** while the node is in no room, for instance. A page with nothing in
@@ -116,7 +117,15 @@ offered on every Fusion channel. It is only a number: whether it exists is up to
 
 A DG-ID is Fusion's group number. A call is played when its DG-ID is the same as the channel's, or 00, which is
 everyone. The radio sets its transmit DG-ID from the channel record; the quick settings have a **DG-ID** tile on a
-Fusion channel to change it.
+Fusion channel to change it. In the VFO, which has no channel record, the DG-ID tile and the page's **Talk to** row
+keep their values in the radio's settings, so they work there too.
+
+## Identity
+
+The callsign every over carries, and the radio ID a call to everyone puts in its destination, are under **Settings >
+My radio**: **Fusion callsign** (blank uses the radio name) and **Fusion radio ID**. The ID takes up to five
+characters, letters included, as a Yaesu radio's ID may have them; both can also be set in the Codeplug Editor's
+**Radio** tab.
 
 ## Checking it works
 

@@ -170,6 +170,16 @@ bool ysf_station_set_call(const char *call)
 	return codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), b, (uint16_t)len);
 }
 
+bool ysf_station_set_radio_id(const char *id)
+{
+	uint8_t b[KEEP_MAX];
+	ysf_station_t st;
+	int len = station_block(b, &st);
+	ysf_field_set(st.radio_id, YSF_RADIO_ID_LEN, id);
+	ysf_station_encode(&st, b);
+	return codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), b, (uint16_t)len);
+}
+
 uint32_t ysf_station_room(const ysf_station_t *s)
 {
 	uint32_t id = 0;

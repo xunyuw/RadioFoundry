@@ -109,10 +109,27 @@ static uint32_t room_id_of(const char *s)
 	return v;
 }
 
+// The list's page rows: the rooms shown, then Previous page when this is not the first, then Next page when the
+// node's total has more after them
+static bool room_prev_page(void)
+{
+	return room_listing && room_reply->serial != 0 && room_page > 1;
+}
+
+static bool room_next_page(void)
+{
+	const ysf_wx_t *w = room_reply;
+	return room_listing && w->serial != 0 && w->rooms != 0 && room_page + w->rooms - 1u < w->rooms_total;
+}
+
 static uint16_t rooms_count(void)
 {
 	room_read();
-	return room_listing ? room_reply->rooms : (uint16_t)RM_COUNT;
+	if (!room_listing) {
+		return (uint16_t)RM_COUNT;
+	}
+	// The node sends up to 20 a page and this keeps 8 (YSF_WX_ROOMS): the page rows ask it again from a later entry
+	return (uint16_t)(room_reply->rooms + (room_prev_page() ? 1u : 0u) + (room_next_page() ? 1u : 0u));
 }
 
 // The search's text was kept: ask the node and show its result as a list
@@ -132,20 +149,37 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 	sb_init(&b, it->value, sizeof it->value);
 
 	if (room_listing) {
-		// A room's row: its ID and name, and how many are in it
-		if (i >= w->rooms) {
+		if (i < w->rooms) {
+			// A room's row: its ID and name, and how many are in it
+			const ysf_wx_room_t *r = &w->room[i];
+			// The name, and how many are in it in brackets: the value is drawn right-aligned against the label, so a
+			// leading space alone would close up ("room one07")
+			sb_str(&b, r->name[0] != '\0' ? r->name : r->id);
+			if (r->users != 0) {
+				sb_str(&b, " (");
+				sb_u32(&b, r->users, 1);
+				sb_chr(&b, ')');
+			}
+			str_copy(it->label, sizeof it->label, r->id);
 			return;
 		}
-		const ysf_wx_room_t *r = &w->room[i];
-		// The name, and how many are in it in brackets: the value is drawn right-aligned against the label, so a
-		// leading space alone would close up ("room one07")
-		sb_str(&b, r->name[0] != '\0' ? r->name : r->id);
-		if (r->users != 0) {
-			sb_str(&b, " (");
-			sb_u32(&b, r->users, 1);
-			sb_chr(&b, ')');
+		uint16_t at = w->rooms;
+		if (room_prev_page() && i == at) {
+			str_copy(it->label, sizeof it->label, TR(YSF_WX_ROW_PREV_PAGE, "Previous page"));
+			return;
 		}
-		str_copy(it->label, sizeof it->label, r->id);
+		if (room_prev_page()) {
+			at++;
+		}
+		if (room_next_page() && i == at) {
+			// What the next page starts at, and the last entry it can show: 9-16 of 42, say
+			str_copy(it->label, sizeof it->label, TR(YSF_WX_ROW_NEXT_PAGE, "Next page"));
+			uint32_t first = (uint32_t)room_page + w->rooms;
+			uint32_t last = first + YSF_WX_ROOMS - 1u;
+			sb_u32(&b, first, 1);
+			sb_chr(&b, '-');
+			sb_u32(&b, last < w->rooms_total ? last : w->rooms_total, 1);
+		}
 		return;
 	}
 
@@ -253,14 +287,32 @@ static void rooms_select(uint16_t i, bool hold)
 	(void)hold;
 
 	if (room_listing) {
-		// A room's row joins it: its ID is the command's argument
 		room_read();
 		if (i < room_reply->rooms) {
+			// A room's row joins it: its ID is the command's argument
 			uint32_t id = room_id_of(room_reply->room[i].id);
 			if (id != 0) {
 				room_ask(YSF_WX_CONNECT, id, NULL);
 				ui_pop();	// back to the node's page, where its room shows
 			}
+			return;
+		}
+		uint16_t at = room_reply->rooms;
+		if (room_prev_page() && i == at) {
+			room_page = room_page > YSF_WX_ROOMS ? (uint16_t)(room_page - YSF_WX_ROOMS) : 1;
+			room_ask(room_reply->search ? YSF_WX_SEARCH : YSF_WX_ALL, room_page,
+				 room_reply->search ? room_search : NULL);
+			return;
+		}
+		if (room_prev_page()) {
+			at++;
+		}
+		if (room_next_page() && i == at) {
+			// The node sends a list from the entry asked for, so the next 8 are one command on from where this page
+			// started; a search's text goes with it
+			room_page = (uint16_t)(room_page + room_reply->rooms);
+			room_ask(room_reply->search ? YSF_WX_SEARCH : YSF_WX_ALL, room_page,
+				 room_reply->search ? room_search : NULL);
 		}
 		return;
 	}
@@ -357,6 +409,7 @@ static void rooms_enter(void)
 void ui_rooms_list(void)
 {
 	room_listing = true;
+	room_page = 1;	// the first page, as Room list asks for
 }
 
 const ui_scr_def_t ui_rooms_screen = {

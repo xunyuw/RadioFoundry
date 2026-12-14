@@ -5355,6 +5355,17 @@ static void my_ysf_call_kept(void)
 	ui_svc_ysf_callsign(my_ysf_call);
 	ui_toast(TR(TOAST_SAVED, "Saved"));
 }
+
+static char my_ysf_id[YSF_RADIO_ID_LEN + 1];	// the Fusion radio ID page's field
+// The radio ID page kept it: the station record's radio ID half, which may have letters as a Yaesu radio's does
+static void my_ysf_id_kept(void)
+{
+	if (!ui_svc_ysf_radio_id_set(my_ysf_id)) {
+		ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+		return;
+	}
+	ui_toast(TR(TOAST_SAVED, "Saved"));
+}
 #endif
 
 #if CONFIG_DMR
@@ -6962,7 +6973,7 @@ static const ui_scr_def_t tools_screen = {
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
 	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,
-	SA_DMON_NOW };	// signaling tone steps, by sig_event_t
+	SA_DMON_NOW, SA_YSF_RADIO_ID };	// signaling tone steps, by sig_event_t
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7401,11 +7412,10 @@ static const set_item_t s_keys[] = {
 static const set_item_t s_my_radio[] = {
 	ACTION(TRN(SET_ROW_DMR_ID_AND_NAME, "DMR ID and name"), "callsign", SA_MY_RADIO),
 #if CONFIG_YSF
-	// Fusion's own identity: the digits a Fusion over carries (the CSD's Rem4), over the codeplug station record's. A
-	// Yaesu radio has one and a hotspot wants it, so it belongs where the DMR ID is. A number row holds an int16_t,
-	// so the range stops at 32767; the codeplug record and the tools still take the last digits of a longer ID
-	NUMBER(TRN(SET_LABEL_YSF_RADIO_ID, "Fusion radio ID"), "callsign station C4FM", UI_SET_YSF_RADIO_ID, 0, 32767, 1,
-		NULL),
+	// Fusion's own identity: the five characters a Fusion over carries (the CSD's Rem4). A Yaesu radio has one and a
+	// hotspot wants it, so it belongs where the DMR ID is. OK opens the callsign page: letters and digits both, the
+	// codeplug's station record written, and the older number setting (UI_SET_YSF_RADIO_ID) read under it
+	ACTION(TRN(SET_LABEL_YSF_RADIO_ID, "Fusion radio ID"), "callsign station C4FM id", SA_YSF_RADIO_ID),
 #endif
 	// Also in Advanced, where users didn't look for it
 	ACTION(TRN(TITLE_ABOUT, "About"), "firmware version release build date", SA_FIRMWARE),
@@ -7999,6 +8009,14 @@ static void group_item(uint16_t i, ui_item_t *it)
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
 		sc_summary(it->value, sizeof it->value, (uint8_t)(s->id - SA_SIG_BEGIN));
 #endif
+#if CONFIG_YSF
+	else if (s->id == SA_YSF_RADIO_ID) {
+		// What a Fusion over carries: the station record's, else the older number setting's digits
+		char id[YSF_RADIO_ID_LEN + 1];
+		ui_svc_ysf_radio_id_get(id);
+		str_copy(it->value, sizeof it->value, id[0] != 0 ? id : TR(VALUE_NONE, "None"));
+	}
+#endif
 	if (s->id == UI_SET_PRIVACY_KEY && s->type == ST_NUMBER && !edit && ui_svc_setting_get(UI_SET_PRIVACY_TYPE) == 0)
 		strcpy(it->value, "-");
 	if (s->type == ST_NUMBER && s->id == UI_SET_MIC_GAIN && !edit && mic_agc_on())
@@ -8087,6 +8105,13 @@ static void group_select(uint16_t i, bool hold)
 #endif
 #if CONFIG_SIG_TONES
 		case SA_SIG_BEGIN ... SA_SIG_IDLE: ui_push(SCR_SIG_CHAIN, (uint16_t)(s->id - SA_SIG_BEGIN)); break;
+#endif
+#if CONFIG_YSF
+		case SA_YSF_RADIO_ID:
+			// The callsign page's field, five characters: what stands now starts it, so a user confirms the ID
+			ui_svc_ysf_radio_id_get(my_ysf_id);
+			ui_text_callsign(my_ysf_id, YSF_RADIO_ID_LEN, my_ysf_id_kept);
+			break;
 #endif
 #if DATA_IDS
 		case SA_DATA_SERVICES: ui_push(SCR_DATA_SERVICES, 0); break;
