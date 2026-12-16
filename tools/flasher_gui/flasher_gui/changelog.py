@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.26-bi4aoq"
+VERSION_LATEST = "v26.12.27-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -26,10 +26,10 @@ VERSION_LATEST = "v26.12.26-bi4aoq"
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
     {
-        "version": "v26.12.26-bi4aoq",
+        "version": "v26.12.27-bi4aoq",
         "title": "Fusion 电台 ID 可用字母，VFO 也能设 DG-ID，房间列表可翻页",
         "title_en": "A Fusion radio ID takes letters, the VFO keeps a DG-ID, and the room list pages",
-        "date": "2026-12-14",
+        "date": "2026-12-16",
         "notes": [
             "改：**设置 > 我的电台 > Fusion 电台 ID** 改为 5 字符文本输入，字母和数字都行（Yaesu 的 ID 可能带字母），"
             "写进电台频率的 Fusion 记录；旧的数字设置只作为旧记录的兜底",
