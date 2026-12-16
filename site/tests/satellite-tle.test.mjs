@@ -247,8 +247,12 @@ test("accepts bulletin satellites with manually supplied frequency profiles", ()
 		now: new Date("2026-11-14T00:00:00Z"), profiles: [profile],
 	});
 	assert.deepEqual(bundle.profiles, [profile]);
-	assert.throws(() => buildTleBundle(catalog, [99001], { profiles: [] }), /enter valid RX/);
+	// The TLE's epoch is 2026 day 317: the two checks below need the same day, or the 30-day age limit answers first
 	assert.throws(() => buildTleBundle(catalog, [99001], {
+		now: new Date("2026-11-14T00:00:00Z"), profiles: [],
+	}), /enter valid RX/);
+	assert.throws(() => buildTleBundle(catalog, [99001], {
+		now: new Date("2026-11-14T00:00:00Z"),
 		profiles: [{ ...profile, tx_hz: 1000000000 }],
 	}), /enter valid RX/);
 });
